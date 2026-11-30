@@ -102,12 +102,8 @@ class DPR(nn.Module):
 
     def compute_dot_products(self, embedded_questions, embedded_documents):
 
-        question_dot_products = torch.zeros(len(embedded_questions), len(embedded_documents), device=self.cfg.device)
-        
-        for question_index, embedded_question in enumerate(embedded_questions):
-            for document_index, embedded_document in enumerate(embedded_documents):
-                question_dot_products[question_index][document_index] =  torch.dot(embedded_question, embedded_document)
-        
+        question_dot_products = embedded_questions @ embedded_documents.T
+
         return question_dot_products
 
     def init_encoder(self, module):
