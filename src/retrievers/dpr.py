@@ -30,15 +30,12 @@ class DPR(nn.Module):
         
         query_weights_path = self.cfg.get('query_encoder_weights_path', None)
         if self.cfg.get('query_encoder_weights_path', None):
-            self.query_encoder.load_state_dict(query_weights_path)
-        else:
-            self.query_encoder.apply(self.init_encoder)
+            self.query_encoder.load_state_dict(torch.load(query_weights_path))
 
         document_weights_path = self.cfg.get('document_encoder_weights_path', None)
         if self.cfg.get('document_encoder_weights_path', None):
-            self.document_encoder.load_state_dict(document_weights_path)
-        else:
-            self.document_encoder.apply(self.init_encoder)
+            self.document_encoder.load_state_dict(torch.load(document_weights_path))
+
 
     def run_inference(self, question_input_ids, question_attention_mask,
             text_input_ids, text_attention_mask, k_value = None):
@@ -105,24 +102,3 @@ class DPR(nn.Module):
         question_dot_products = embedded_questions @ embedded_documents.T
 
         return question_dot_products
-
-    def init_encoder(self, module):
-        if isinstance(module, nn.Linear):
-            nn.init.xavier_uniform_(module.weight)
-            if module.bias is not None:
-                nn.init.zeros_(module.bias)
-        elif isinstance(module, nn.LayerNorm):
-            nn.init.ones_(module.weight)
-            nn.init.zeros_(module.bias)
-        elif isinstance(module, nn.MultiheadAttention):
-            if module._qkv_same_embed_dim:
-                nn.init.xavier_uniform_(module.in_proj_weight)
-            else:
-                nn.init.xavier_uniform_(module.q_proj_weight)
-                nn.init.xavier_uniform_(module.k_proj_weight)
-                nn.init.xavier_uniform_(module.v_proj_weight)
-            nn.init.xavier_uniform_(module.out_proj.weight)
-            if module.in_proj_bias is not None:
-                nn.init.zeros_(module.in_proj_bias)
-            if module.out_proj.bias is not None:
-                nn.init.zeros_(module.out_proj.bias)
