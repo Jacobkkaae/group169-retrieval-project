@@ -38,6 +38,8 @@ class DPR(nn.Module):
         query_weights_path = self.cfg.get('query_encoder_weights_path', None)
         if query_weights_path and Path(query_weights_path).is_file():
             self.query_encoder.load_state_dict(torch.load(query_weights_path))
+        else:
+            print(f"No trained weights found at {query_weights_path}, using the initial weights")
 
         document_weights_path = self.cfg.get('document_encoder_weights_path', None)
         if document_weights_path and Path(document_weights_path).is_file():

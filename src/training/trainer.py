@@ -151,6 +151,7 @@ class Trainer:
     def pretokenize_function(self, examples):
 
         tokenized_questions = self.tokenizer(examples['question'], truncation=True, max_length=64)['input_ids']
-        tokenized_texts = self.tokenizer(examples['text'], truncation=True, max_length=256)['input_ids']
+        first_passages = [passages[0] for passages in examples['text']]
+        tokenized_texts = self.tokenizer(first_passages, truncation=True, max_length=256)['input_ids']
 
         return { "tokenized_question": tokenized_questions, "tokenized_text": tokenized_texts }

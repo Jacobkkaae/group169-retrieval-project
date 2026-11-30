@@ -23,6 +23,7 @@ def main(cfg):
 
     train_queries = []
     val_queries = []
+    test_queries = []
     all_queries = []
     
     if corpus.train is not None:
@@ -52,8 +53,6 @@ def main(cfg):
         raw_ds = concatenate_datasets([corpus.ds['train'], corpus.ds['validation']])
 
     if cfg.dataset.name == 'fiqa':
-        test_queries = []
-
         if corpus.test is not None:
             test_queries =  [Query(corpus.test['question'][idx], 
                                 id=corpus.test['query_id'][idx], 
@@ -87,22 +86,19 @@ def main(cfg):
         if cfg.model.mode == 'train':
             trainer = Trainer(corpus=corpus, retriever=retriever, cfg = cfg)
             trainer.train()
-        elif cfg.model.mode == 'inference':
-            retriever.build_index(corpus.all_documents)
+            del trainer
+            retriever = DPR(cfg=cfg.model)
+
+        retriever.build_index(corpus.all_documents)
         
-    ### Retrieve top-k relevant queries
-    retriever_train_relevancies = retrieveQueryAndGetRelevancies(retriever, train_queries, k=cfg.top_k)
-    retriever_val_relevancies = retrieveQueryAndGetRelevancies(retriever, val_queries, k=cfg.top_k)
-    retriever_test_relevancies = retrieveQueryAndGetRelevancies(retriever, test_queries, k=cfg.top_k)
+    ### Retrieve top-k relevant queries and evaluate
+    for split_name, queries in [('Train', train_queries), ('Val', val_queries), ('Test', test_queries)]:
+        if len(queries) == 0:
+            continue
 
-    ### Evaluate
-    train_scores = Evaluate(retriever_train_relevancies, train_queries)
-    val_scores = Evaluate(retriever_val_relevancies, val_queries)
-    test_scores = Evaluate(retriever_test_relevancies, test_queries)
-
-    print(f'Train results: {train_scores}')
-    print(f'Val results: {val_scores}')
-    print(f'Test results: {test_scores}')
+        relevancies = retrieveQueryAndGetRelevancies(retriever, queries, k=cfg.top_k)
+        scores = Evaluate(relevancies, queries)
+        print(f'{split_name} results: {scores}')
 
 if __name__ == '__main__':
     main()
