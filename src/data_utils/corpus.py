@@ -26,6 +26,9 @@ class Corpus:
             with open(f'{base_dir}/{self.dataset_name}/relevant_ids.json', 'r') as f:
                 self.relevant_ids = json.load(f)
 
+        if self.dataset_name == 'squad':
+            self.__split_validation_into_test()
+
 
     @property
     def train(self):
@@ -66,6 +69,17 @@ class Corpus:
         return Dataset.from_dict({'text': unique_text,
                                   'document_id': unique_ids})
 
+
+    def __split_validation_into_test(self):
+        validation = self.ds['validation']
+        titles = validation['title']
+
+        split_index = len(validation) // 2
+        while titles[split_index] == titles[split_index - 1]:
+            split_index += 1
+
+        self.ds['test'] = validation.select(range(split_index, len(validation)))
+        self.ds['validation'] = validation.select(range(split_index))
 
     def __load_data(self, base_dir) -> dict[Dataset]:
         assert self.dataset_name in ['squad', 'fiqa'], f'Dataset {self.dataset_name} not supported. Options are ["squad", "fiqa"]'

@@ -127,7 +127,8 @@ class Trainer:
         return total_correct / total_examples, total_loss / total_examples
 
     def load_dataset(self):
-        training_path = f"retrieval_data/tokenized_data/{self.cfg.dataset.name}/tokenized_training_data"
+        token_lengths = f"{self.cfg.model.max_question_length}_{self.cfg.model.max_document_length}"
+        training_path = f"retrieval_data/tokenized_data/{self.cfg.dataset.name}/tokenized_training_data_{token_lengths}"
         training_data_path =  Path(training_path)
 
         if training_data_path.exists():
@@ -137,7 +138,7 @@ class Trainer:
             self.training_dataset = self.raw_training_dataset.map(self.pretokenize_function, batched=True, batch_size=1000)
             self.training_dataset.save_to_disk(training_path)
 
-        validation_path = f"retrieval_data/tokenized_data/{self.cfg.dataset.name}/tokenized_validation_data"
+        validation_path = f"retrieval_data/tokenized_data/{self.cfg.dataset.name}/tokenized_validation_data_{token_lengths}"
         validation_data_path = Path(validation_path)
 
         if validation_data_path.exists():
@@ -150,8 +151,8 @@ class Trainer:
 
     def pretokenize_function(self, examples):
 
-        tokenized_questions = self.tokenizer(examples['question'], truncation=True, max_length=64)['input_ids']
+        tokenized_questions = self.tokenizer(examples['question'], truncation=True, max_length=self.cfg.model.max_question_length)['input_ids']
         first_passages = [passages[0] for passages in examples['text']]
-        tokenized_texts = self.tokenizer(first_passages, truncation=True, max_length=256)['input_ids']
+        tokenized_texts = self.tokenizer(first_passages, truncation=True, max_length=self.cfg.model.max_document_length)['input_ids']
 
         return { "tokenized_question": tokenized_questions, "tokenized_text": tokenized_texts }

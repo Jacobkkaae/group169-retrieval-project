@@ -52,18 +52,17 @@ def main(cfg):
     if corpus.ds is Dataset:
         raw_ds = concatenate_datasets([corpus.ds['train'], corpus.ds['validation']])
 
-    if cfg.dataset.name == 'fiqa':
-        if corpus.test is not None:
-            test_queries =  [Query(corpus.test['question'][idx], 
-                                id=corpus.test['query_id'][idx], 
-                                relevant_document_ids=corpus.relevant_ids[corpus.test['query_id'][idx]]
-                                ) 
-                                for idx in range(corpus.test.num_rows)
-                            ]
+    if corpus.test is not None:
+        test_queries =  [Query(corpus.test['question'][idx], 
+                            id=corpus.test['query_id'][idx], 
+                            relevant_document_ids=corpus.relevant_ids[corpus.test['query_id'][idx]]
+                            ) 
+                            for idx in range(corpus.test.num_rows)
+                        ]
 
-            #print("test queries: ", len(test_queries))
-        
-            all_queries += test_queries
+        #print("test queries: ", len(test_queries))
+    
+        all_queries += test_queries
 
         if corpus.ds is Dataset and raw_ds is Dataset:
             raw_ds = concatenate_datasets([raw_ds, corpus.ds['test']]) 

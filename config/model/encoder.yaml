@@ -7,12 +7,13 @@ n_layers: 12
 feed_forward_dim: 3072
 max_token_length: 512 # BERT has 512 learned positions
 max_question_length: 128
-max_document_length: 256
+max_document_length: 512
 gradient_checkpointing: false # Saves GPU memory, ~30% slower
 lr: 2e-5
 epochs: 3
 mode: 'train' # inference | train
 batch_size: 64
 device: 'cuda' #cpu | cuda
-query_encoder_weights_path: 'src/retrievers/models/weights/query_encoder.pt'
-document_encoder_weights_path: 'src/retrievers/models/weights/document_encoder.pt'
+trained_on: ${dataset.name} # squad | fiqa
+query_encoder_weights_path: 'src/retrievers/models/weights/query_encoder_${model.trained_on}.pt'
+document_encoder_weights_path: 'src/retrievers/models/weights/document_encoder_${model.trained_on}.pt'

@@ -1,0 +1,17 @@
+init: 'scratch' # pretrained | scratch
+pooling_type: 'cls' # mean | cls | max
+emb_dim: 768
+n_heads: 12
+n_layers: 12
+feed_forward_dim: 3072
+max_token_length: 512
+max_question_length: 128
+max_document_length: 256
+gradient_checkpointing: false
+lr: 1e-4
+epochs: 20
+mode: 'train' # inference | train
+batch_size: 64
+device: 'cuda' #cpu | cuda
+query_encoder_weights_path: 'src/retrievers/models/weights/query_encoder_bert_scratch.pt'
+document_encoder_weights_path: 'src/retrievers/models/weights/document_encoder_bert_scratch.pt'
