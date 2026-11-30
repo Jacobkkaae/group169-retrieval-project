@@ -154,14 +154,3 @@ class Trainer:
         tokenized_texts = self.tokenizer(examples['text'], truncation=True, max_length=256)['input_ids']
 
         return { "tokenized_question": tokenized_questions, "tokenized_text": tokenized_texts }
-
-    def tokenize(self, sentence, max_length: int):        
-        
-        tokens = self.tokenizer(sentence, padding = "max_length", max_length = max_length)
-
-        return tokens["input_ids"]
-
-        
-
-
-    

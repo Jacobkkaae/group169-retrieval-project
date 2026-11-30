@@ -8,7 +8,6 @@ from src.retrievers.utils import retrieveQueryAndGetRelevancies
 from src.evaluation.metrics import Evaluate
 from src.retrievers.base_retriever import Retriever
 from src.training.trainer import Trainer
-from src.retrievers.utils import tokenize, getDocumentText, createIndexDict
 import torch
 from src.training.dataset_real import Dataset_real
 from datasets import concatenate_datasets
