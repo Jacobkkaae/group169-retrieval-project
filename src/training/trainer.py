@@ -19,7 +19,7 @@ class Trainer:
         self.cfg = cfg
         self.tokenizer = BertTokenizerFast.from_pretrained('bert-base-uncased')
         self.retriever = retriever
-        self.optimizer = torch.optim.AdamW(self.retriever.parameters(), lr=0.001)
+        self.optimizer = torch.optim.AdamW(self.retriever.parameters(), lr=self.cfg.model.lr)
         self.device = torch.device(self.cfg.model.device)
         self.collator = RetrievalCollator(self.tokenizer)
         self.load_dataset()
@@ -36,7 +36,7 @@ class Trainer:
 
         print("Parameters:", sum(p.numel() for p in self.retriever.parameters()))
         
-        epochs = 20
+        epochs = self.cfg.model.epochs
 
         total_steps = len(self.training_dataloader) * epochs
 

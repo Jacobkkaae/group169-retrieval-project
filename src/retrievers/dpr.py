@@ -16,11 +16,17 @@ class DPR(nn.Module):
     def __load_models(self):
 
         self.query_encoder = TransformerEncoder(n_layers = self.cfg.n_layers, n_heads = self.cfg.n_heads,
-                                           emb_dim = self.cfg.emb_dim, hidden_dim = self.cfg.hidden_dim,
-                                           feed_forward_dim = self.cfg.feed_forward_dim, pooling=self.cfg.pooling_type, max_token_len= self.cfg.max_token_length)
+                                           emb_dim = self.cfg.emb_dim, feed_forward_dim = self.cfg.feed_forward_dim,
+                                           pooling = self.cfg.pooling_type, max_token_len = self.cfg.max_token_length,
+                                           gradient_checkpointing = self.cfg.gradient_checkpointing, device = self.cfg.device)
         self.document_encoder = TransformerEncoder(n_layers = self.cfg.n_layers, n_heads = self.cfg.n_heads,
-                                           emb_dim = self.cfg.emb_dim, hidden_dim = self.cfg.hidden_dim,
-                                           feed_forward_dim = self.cfg.feed_forward_dim, pooling=self.cfg.pooling_type, max_token_len= self.cfg.max_token_length)
+                                           emb_dim = self.cfg.emb_dim, feed_forward_dim = self.cfg.feed_forward_dim,
+                                           pooling = self.cfg.pooling_type, max_token_len = self.cfg.max_token_length,
+                                           gradient_checkpointing = self.cfg.gradient_checkpointing, device = self.cfg.device)
+
+        if self.cfg.get('init', 'scratch') == 'pretrained':
+            self.query_encoder.load_pretrained_weights(self.cfg.pretrained_name)
+            self.document_encoder.load_pretrained_weights(self.cfg.pretrained_name)
         
         # self.query_encoder.to(self.cfg.device)
         # print("Query on: ", self.query_encoder.device)
