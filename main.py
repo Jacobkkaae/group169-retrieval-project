@@ -75,8 +75,7 @@ def main(cfg):
     dataset = Dataset_real(raw_ds)
 
     #print("Dataset length: ", len(dataset))
-    
-    retriever = Retriever 
+    # cfg.model.get('query_encoder_weights_path', None):
 
     ### Initialize retriever
     if cfg.retriever.method == 'tf-idf':
@@ -85,24 +84,13 @@ def main(cfg):
         retriever = BM25(documents=corpus.all_documents)
     elif cfg.retriever.method == 'dpr':
         retriever = DPR(cfg=cfg.model)
-        k_value = 3
-        examples = 10
 
-        if cfg.model.mode == 'inference':
-            retriever.run_inference(self, tokenized_questions_tensor, tokenized_texts_tensor, k_value = None)
-
-
-        elif cfg.model.mode == 'train':
-            if not cfg.model.get('query_encoder_weights_path', None):
-                trainer = Trainer(corpus=corpus, retriever=retriever, cfg = cfg)
-                trainer.train()
-            
-                    
-
-    return 0
+        if cfg.model.mode == 'train':
+            trainer = Trainer(corpus=corpus, retriever=retriever, cfg = cfg)
+            trainer.train()
+        elif cfg.model.mode == 'inference':
+            retriever.build_index(corpus.all_documents)
         
-    raise NotImplementedError
-
     ### Retrieve top-k relevant queries
     retriever_train_relevancies = retrieveQueryAndGetRelevancies(retriever, train_queries, k=cfg.top_k)
     retriever_val_relevancies = retrieveQueryAndGetRelevancies(retriever, val_queries, k=cfg.top_k)

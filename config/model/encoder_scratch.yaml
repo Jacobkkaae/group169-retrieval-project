@@ -13,3 +13,5 @@ epochs: 20
 mode: 'train' # inference | train
 batch_size: 800
 device: 'cuda' #cpu | cuda
+query_encoder_weights_path: 'src/retrievers/models/weights/query_encoder_scratch.pt'
+document_encoder_weights_path: 'src/retrievers/models/weights/document_encoder_scratch.pt'

@@ -1,9 +1,10 @@
 from src.retrievers.models.encoder import TransformerEncoder
 import torch.nn as nn
-from src.retrievers.utils import tokenize, getDocumentText, createIndexDict
+from src.data_utils.dataset import DocumentDataset
 import torch
 from transformers import BertTokenizer
 import torch.nn.functional as F
+from pathlib import Path
 
 class DPR(nn.Module):
     def __init__(self, cfg):
@@ -35,11 +36,11 @@ class DPR(nn.Module):
         
         
         query_weights_path = self.cfg.get('query_encoder_weights_path', None)
-        if self.cfg.get('query_encoder_weights_path', None):
+        if query_weights_path and Path(query_weights_path).is_file():
             self.query_encoder.load_state_dict(torch.load(query_weights_path))
 
         document_weights_path = self.cfg.get('document_encoder_weights_path', None)
-        if self.cfg.get('document_encoder_weights_path', None):
+        if document_weights_path and Path(document_weights_path).is_file():
             self.document_encoder.load_state_dict(torch.load(document_weights_path))
 
 
@@ -58,50 +59,44 @@ class DPR(nn.Module):
         
         return question_dot_products
 
-    def tokenize_questions_and_docs(self, all_queries, examples, doc_id_to_index, corpus):
-        question_order = []
-        document_order = []
+    @torch.no_grad()
+    def encode_texts(self, texts: list[str], encoder: TransformerEncoder, max_length: int, batch_size: int = 256):
+        encoder.eval()
+        embeddings = []
 
-        tokenized_questions = []
-        tokenized_documents = []
-         
-        for index, query in enumerate(all_queries):
-                    question_order.append(query.id)
-                    tokenized_questions.append(tokenize(query.text, self.tokenizer, self.cfg.max_token_length))
-                    if index == examples-1:
-                        break
+        for start in range(0, len(texts), batch_size):
+            batch_texts = texts[start:start + batch_size]
+            tokens = self.tokenizer(batch_texts, padding=True, truncation=True, max_length=max_length, return_tensors='pt')
 
-        for question_index, question in enumerate(all_queries):
-                for document_index, document_id in enumerate(question.relevant_document_ids):
-                    document_order.append(document_id)
-                    document_text = getDocumentText(doc_id_to_index, document_id, corpus)
-                    tokenized_documents.append(tokenize(document_text, self.tokenizer, self.cfg.max_token_length))
-                
-                if question_index == examples-1:
-                    break
+            input_ids = tokens['input_ids'].to(self.cfg.device)
+            attention_mask = tokens['attention_mask'].to(self.cfg.device)
 
-        tokenized_questions_tensor = torch.tensor(tokenized_questions)
-        
-        tokenized_documents_tensor = torch.tensor(tokenized_documents)
-        
+            with torch.amp.autocast(device_type=self.cfg.device, dtype=torch.bfloat16):
+                embedding = encoder(input_ids, attention_mask)
 
-        return tokenized_questions_tensor, tokenized_documents_tensor, question_order, document_order
+            embeddings.append(F.normalize(embedding.float(), dim=-1))
 
-    def embed_questions_and_documents(self, tokenized_questions_tensor, tokenized_documents_tensor):
-        embedded_questions = []
-        embedded_documents = []
-         
-        for index, tokenized_question in enumerate(tokenized_questions_tensor):
-            single_tokenized_question_tensor = tokenized_questions_tensor[index]
-            question_embedding = self.query_encoder(single_tokenized_question_tensor)
-            embedded_questions.append(question_embedding)
+        return torch.cat(embeddings)
 
-        for index, tokenized_document in enumerate(tokenized_documents_tensor):
-            single_tokenized_document_tensor = tokenized_documents_tensor[index]
-            document_embedding = self.document_encoder(single_tokenized_document_tensor)
-            embedded_documents.append(document_embedding)
+    def build_index(self, documents):
+        self.documents = DocumentDataset(documents).GetDocuments()
+        document_texts = [document.GetText() for document in self.documents]
 
-        return embedded_questions, embedded_documents
+        self.document_embeddings = self.encode_texts(document_texts, self.document_encoder, self.cfg.max_document_length)
+
+    def Lookup(self, queries: list[str], k: int, batch_size: int = 1024) -> list:
+        query_embeddings = self.encode_texts(queries, self.query_encoder, self.cfg.max_question_length)
+
+        retrieved_documents = []
+
+        for start in range(0, len(query_embeddings), batch_size):
+            scores = self.compute_dot_products(query_embeddings[start:start + batch_size], self.document_embeddings)
+            top_k_indices = scores.topk(k, dim=1).indices
+
+            for document_indices in top_k_indices.tolist():
+                retrieved_documents.append([self.documents[index] for index in document_indices])
+
+        return retrieved_documents
 
     def compute_dot_products(self, embedded_questions, embedded_documents):
 

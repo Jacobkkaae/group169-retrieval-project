@@ -44,6 +44,7 @@ class Trainer:
 
         #example = next(iter(dataloader))
         running_accuracy = torch.zeros((), device=self.device)
+        best_validation_loss = float('inf')
 
         validation_accuracy, validation_loss = self.run_validation()
         print(f"Validation loss: {validation_loss}, Validation accuracy: {validation_accuracy}")
@@ -86,6 +87,15 @@ class Trainer:
 
             validation_accuracy, validation_loss = self.run_validation()
             print(f"Validation loss: {validation_loss:.8f}, Validation accuracy: {validation_accuracy:.8f}")
+
+            if validation_loss < best_validation_loss:
+                best_validation_loss = validation_loss
+                Path(self.cfg.model.query_encoder_weights_path).parent.mkdir(parents=True, exist_ok=True)
+                torch.save(self.retriever.query_encoder.state_dict(), self.cfg.model.query_encoder_weights_path)
+                torch.save(self.retriever.document_encoder.state_dict(), self.cfg.model.document_encoder_weights_path)
+
+
+
             
 
     def run_validation(self):
