@@ -12,6 +12,53 @@ import torch
 from src.training.dataset_real import Dataset_real
 from datasets import concatenate_datasets
 from torch.utils.data import ConcatDataset, Dataset
+import json
+from pathlib import Path
+from datetime import datetime
+
+
+def getRunName(cfg):
+    if cfg.retriever.method != 'dpr':
+        return f'{cfg.retriever.method}_eval_{cfg.dataset.name}'
+
+    if not cfg.model.get('load_trained_weights', True):
+        model_name = 'base_bert' if cfg.model.init == 'pretrained' else 'untrained_scratch'
+        return f'{model_name}_eval_{cfg.dataset.name}'
+
+    model_name = 'finetuned' if cfg.model.init == 'pretrained' else 'scratch'
+    return f'{model_name}_trained_{cfg.model.trained_on}_eval_{cfg.dataset.name}'
+
+
+def saveResults(cfg, results: dict):
+    run_name = getRunName(cfg)
+    output = {
+        'run': run_name,
+        'retriever': cfg.retriever.method,
+        'evaluated_on': cfg.dataset.name,
+        'top_k': cfg.top_k,
+        'date': datetime.now().strftime('%Y-%m-%d %H:%M'),
+        'results': results,
+    }
+
+    if cfg.retriever.method == 'dpr':
+        output['model'] = {
+            'init': cfg.model.init,
+            'load_trained_weights': cfg.model.get('load_trained_weights', True),
+            'trained_on': cfg.model.trained_on,
+            'pooling_type': cfg.model.pooling_type,
+            'max_question_length': cfg.model.max_question_length,
+            'max_document_length': cfg.model.max_document_length,
+            'epochs': cfg.model.epochs,
+            'lr': cfg.model.lr,
+            'batch_size': cfg.model.batch_size,
+        }
+
+    Path('results').mkdir(exist_ok=True)
+    save_path = f'results/{run_name}.json'
+    with open(save_path, 'w') as f:
+        json.dump(output, f, indent=4)
+
+    print(f'Saved results to {save_path}')
 
 @hydra.main(config_path='config', config_name='fiqa_experiment.yaml', version_base=None)
 def main(cfg):
@@ -91,13 +138,17 @@ def main(cfg):
         retriever.build_index(corpus.all_documents)
         
     ### Retrieve top-k relevant queries and evaluate
+    results = {}
     for split_name, queries in [('Train', train_queries), ('Val', val_queries), ('Test', test_queries)]:
         if len(queries) == 0:
             continue
 
         relevancies = retrieveQueryAndGetRelevancies(retriever, queries, k=cfg.top_k)
         scores = Evaluate(relevancies, queries)
+        results[split_name] = scores
         print(f'{split_name} results: {scores}')
+
+    saveResults(cfg, results)
 
 if __name__ == '__main__':
     main()

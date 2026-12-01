@@ -13,6 +13,7 @@ def calculateMeanReciprocalRank(relevancies: list[bool]):
     for index, bool in enumerate(relevancies):
         if bool == True:
             mean_reciprocal_rank = 1 / (index+1)
+            break
 
 
     return mean_reciprocal_rank
