@@ -10,12 +10,10 @@ class TFIDF(Retriever):
     def __init__(self, documents: list[dict] = None, index_path: str = None) -> None:
         super(TFIDF, self).__init__(documents, index_path)
         self.corpus_vocabulary = self.GetCorpusVocabulary()
-        # Create a mapping from terms to indices
         self.term_to_index = {term: idx for idx, term in enumerate(self.corpus_vocabulary)}
         self.document_frequencies = self.GetDocumentFrequencies()
         self.idf = self.GetInverseDocumentFrequencies()
 
-        # Only run if we are in TFIDF class
         if type(self) == TFIDF:
             self.tfidf_matrix = self.GetDocumentsTFIDFVectors()
 
@@ -46,7 +44,6 @@ class TFIDF(Retriever):
         """
         Returns all unique words in ALL documents.
         """
-        # Use map function for more efficient processing
         processed_texts = map(lambda doc: set(self.PreprocessText(doc.GetText())), self.index.GetDocuments())
         corpus_vocabulary = set().union(*processed_texts)
         return corpus_vocabulary
@@ -131,7 +128,6 @@ class TFIDF(Retriever):
             num_queries x num_documents where (i, j) = ∑_i TF-IDF(q_i, D_j; D) 
         
         """
-        # Convert the queries to a vector
         query_vectors = self.QueryToVector(queries) # n_queries x vocab size
         scores = query_vectors.dot(self.tfidf_matrix.T).toarray() # n_queries x n_documents
         return scores
