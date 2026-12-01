@@ -1,0 +1,35 @@
+{
+    "run": "scratch_trained_squad_eval_fiqa",
+    "retriever": "dpr",
+    "evaluated_on": "fiqa",
+    "top_k": 10,
+    "date": "2026-12-01 21:54",
+    "results": {
+        "Train": {
+            "recall": 0.0007787878787878788,
+            "precision": 0.00016363636363636363,
+            "MRR": 0.000652020202020202
+        },
+        "Val": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "MRR": 0.0
+        },
+        "Test": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "MRR": 0.0
+        }
+    },
+    "model": {
+        "init": "scratch",
+        "load_trained_weights": true,
+        "trained_on": "squad",
+        "pooling_type": "cls",
+        "max_question_length": 128,
+        "max_document_length": 256,
+        "epochs": 20,
+        "lr": 0.0001,
+        "batch_size": 64
+    }
+}

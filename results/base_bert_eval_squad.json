@@ -1,0 +1,35 @@
+{
+    "run": "base_bert_eval_squad",
+    "retriever": "dpr",
+    "evaluated_on": "squad",
+    "top_k": 10,
+    "date": "2026-12-01 21:39",
+    "results": {
+        "Train": {
+            "recall": 0.019166885466729074,
+            "precision": 0.0019166885466728473,
+            "MRR": 0.00877736608937879
+        },
+        "Val": {
+            "recall": 0.01703388261433068,
+            "precision": 0.0017033882614330648,
+            "MRR": 0.006668591648225052
+        },
+        "Test": {
+            "recall": 0.017411491584445733,
+            "precision": 0.0017411491584445704,
+            "MRR": 0.006982253790147004
+        }
+    },
+    "model": {
+        "init": "pretrained",
+        "load_trained_weights": false,
+        "trained_on": "squad",
+        "pooling_type": "cls",
+        "max_question_length": 128,
+        "max_document_length": 256,
+        "epochs": 5,
+        "lr": 2e-05,
+        "batch_size": 64
+    }
+}
