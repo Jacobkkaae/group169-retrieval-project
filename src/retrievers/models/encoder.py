@@ -5,7 +5,7 @@ from math import sqrt
 from torch.utils.checkpoint import checkpoint
 from transformers import BertModel
 from src.retrievers.models.pooling import pool
-
+from src.retrievers.utils import compute_entropy, plot_lowest_entropy_heads
 
 class Embeddings(nn.Module):
     def __init__(self, vocab_size: int, emb_dim: int, max_token_len: int, dropout: float = 0.1):
@@ -105,7 +105,7 @@ class EncoderLayer(nn.Module):
 
 
 class TransformerEncoder(nn.Module):
-    def __init__(self, n_layers: int, n_heads: int, emb_dim: int, feed_forward_dim: int, pooling: str, max_token_len: int,
+    def __init__(self, n_layers: int, n_heads: int, emb_dim: int, feed_forward_dim: int, pooling: str, max_token_len: int, cfg, name, 
                  gradient_checkpointing: bool = False, device = 'cuda'):
         super().__init__()
         self.n_layers = n_layers
@@ -116,6 +116,9 @@ class TransformerEncoder(nn.Module):
         self.max_token_len = max_token_len
         self.gradient_checkpointing = gradient_checkpointing
         self.device = device
+        self.cfg = cfg
+        self.name = name
+        self.plotted = False
         self.setup_model()
 
     def setup_model(self):
@@ -214,6 +217,14 @@ class TransformerEncoder(nn.Module):
         """
         Given a batch_size x sequence_length tensor of token ids, return a pooled batch_size x emb_dim tensor
         """
-        hidden, _ = self.encode(x, attention_mask)
+        hidden, all_attention_weights = self.encode(x, attention_mask, return_attention_weights = not self.plotted)
+
+        if self.plotted == False:
+            entropy_matrix = compute_entropy(all_attention_weights, self.n_layers, self.n_heads, self.cfg, self.name)
+            plot_lowest_entropy_heads(all_attention_weights, x, attention_mask, entropy_matrix, self.cfg, self.name)
+
+            self.plotted = True
+
+
 
         return pool(hidden, attention_mask, self.pooling)

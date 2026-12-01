@@ -16,34 +16,38 @@ class DPR(nn.Module):
     
     def __load_models(self):
 
+        if self.cfg.mode == 'train' and not self.cfg.get('load_trained_weights', True):
+            raise ValueError("load_trained_weights=false is for evaluating base BERT only. Training would overwrite the saved weights.")
+
         self.query_encoder = TransformerEncoder(n_layers = self.cfg.n_layers, n_heads = self.cfg.n_heads,
                                            emb_dim = self.cfg.emb_dim, feed_forward_dim = self.cfg.feed_forward_dim,
                                            pooling = self.cfg.pooling_type, max_token_len = self.cfg.max_token_length,
-                                           gradient_checkpointing = self.cfg.gradient_checkpointing, device = self.cfg.device)
+                                           gradient_checkpointing = self.cfg.gradient_checkpointing, device = self.cfg.device, cfg = self.cfg, name = 'query')
         self.document_encoder = TransformerEncoder(n_layers = self.cfg.n_layers, n_heads = self.cfg.n_heads,
                                            emb_dim = self.cfg.emb_dim, feed_forward_dim = self.cfg.feed_forward_dim,
                                            pooling = self.cfg.pooling_type, max_token_len = self.cfg.max_token_length,
-                                           gradient_checkpointing = self.cfg.gradient_checkpointing, device = self.cfg.device)
+                                           gradient_checkpointing = self.cfg.gradient_checkpointing, device = self.cfg.device, cfg = self.cfg, name = 'doc')
 
         if self.cfg.get('init', 'scratch') == 'pretrained':
             self.query_encoder.load_pretrained_weights(self.cfg.pretrained_name)
             self.document_encoder.load_pretrained_weights(self.cfg.pretrained_name)
+
         
         # self.query_encoder.to(self.cfg.device)
         # print("Query on: ", self.query_encoder.device)
         # self.document_encoder.to(self.cfg.device)
         # print("Document on: ", self.document_encoder.device)
         
-        
-        query_weights_path = self.cfg.get('query_encoder_weights_path', None)
-        if query_weights_path and Path(query_weights_path).is_file():
-            self.query_encoder.load_state_dict(torch.load(query_weights_path))
-        else:
-            print(f"No trained weights found at {query_weights_path}, using the initial weights")
+        if self.cfg.get('load_trained_weights', True):
+            query_weights_path = self.cfg.get('query_encoder_weights_path', None)
+            if query_weights_path and Path(query_weights_path).is_file():
+                self.query_encoder.load_state_dict(torch.load(query_weights_path))
+            else:
+                print(f"No trained weights found at {query_weights_path}, using the initial weights")
 
-        document_weights_path = self.cfg.get('document_encoder_weights_path', None)
-        if document_weights_path and Path(document_weights_path).is_file():
-            self.document_encoder.load_state_dict(torch.load(document_weights_path))
+            document_weights_path = self.cfg.get('document_encoder_weights_path', None)
+            if document_weights_path and Path(document_weights_path).is_file():
+                self.document_encoder.load_state_dict(torch.load(document_weights_path))
 
 
     def run_inference(self, question_input_ids, question_attention_mask,

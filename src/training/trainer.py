@@ -18,7 +18,7 @@ class Trainer:
         self.corpus = corpus
         self.cfg = cfg
         self.tokenizer = BertTokenizerFast.from_pretrained('bert-base-uncased')
-        self.retriever = retriever
+        self.retriever = retriever 
         self.optimizer = torch.optim.AdamW(self.retriever.parameters(), lr=self.cfg.model.lr)
         self.device = torch.device(self.cfg.model.device)
         self.collator = RetrievalCollator(self.tokenizer)

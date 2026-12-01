@@ -4,4 +4,5 @@ torch
 datasets
 scipy
 chromadb
+matplotlib
 .
