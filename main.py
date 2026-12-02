@@ -60,6 +60,13 @@ def saveResults(cfg, results: dict):
 
     print(f'Saved results to {save_path}')
 
+def buildQueries(corpus, split):
+    # Implemented since query fetching was slow
+    questions, query_ids = split['question'], split['query_id']
+    return [Query(question, id=query_id, relevant_document_ids=corpus.relevant_ids[query_id])
+            for question, query_id in zip(questions, query_ids)]
+
+
 @hydra.main(config_path='config', config_name='fiqa_experiment.yaml', version_base=None)
 def main(cfg):
     ### Load a dataset
@@ -74,21 +81,11 @@ def main(cfg):
     
     if corpus.train is not None:
         ### Prepare queries
-        train_queries = [Query(corpus.train['question'][idx], 
-                            id=corpus.train['query_id'][idx], 
-                            relevant_document_ids=corpus.relevant_ids[corpus.train['query_id'][idx]]
-                            ) 
-                            for idx in range(corpus.train.num_rows)
-                        ]
+        train_queries = buildQueries(corpus, corpus.train)
     #print("train queries: ", len(train_queries))
 
     if corpus.val is not None:
-        val_queries =   [Query(corpus.val['question'][idx], 
-                            id=corpus.val['query_id'][idx], 
-                            relevant_document_ids=corpus.relevant_ids[corpus.val['query_id'][idx]]
-                            ) 
-                            for idx in range(corpus.val.num_rows)
-                        ]
+        val_queries =   buildQueries(corpus, corpus.val)
 
         #print("val queries: ", len(val_queries))
 
@@ -99,12 +96,7 @@ def main(cfg):
         raw_ds = concatenate_datasets([corpus.ds['train'], corpus.ds['validation']])
 
     if corpus.test is not None:
-        test_queries =  [Query(corpus.test['question'][idx], 
-                            id=corpus.test['query_id'][idx], 
-                            relevant_document_ids=corpus.relevant_ids[corpus.test['query_id'][idx]]
-                            ) 
-                            for idx in range(corpus.test.num_rows)
-                        ]
+        test_queries =  buildQueries(corpus, corpus.test)
 
         #print("test queries: ", len(test_queries))
     
