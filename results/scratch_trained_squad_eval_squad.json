@@ -1,0 +1,35 @@
+{
+    "run": "scratch_trained_squad_eval_squad",
+    "retriever": "dpr",
+    "evaluated_on": "squad",
+    "top_k": 10,
+    "date": "2026-12-01 21:52",
+    "results": {
+        "Train": {
+            "recall": 0.0003881322846151212,
+            "precision": 3.8813228461512135e-05,
+            "MRR": 0.00010710784007282827
+        },
+        "Val": {
+            "recall": 0.0011109053878911312,
+            "precision": 0.00011109053878911312,
+            "MRR": 0.00016377037761966477
+        },
+        "Test": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "MRR": 0.0
+        }
+    },
+    "model": {
+        "init": "scratch",
+        "load_trained_weights": true,
+        "trained_on": "squad",
+        "pooling_type": "cls",
+        "max_question_length": 128,
+        "max_document_length": 256,
+        "epochs": 20,
+        "lr": 0.0001,
+        "batch_size": 64
+    }
+}

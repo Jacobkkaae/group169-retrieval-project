@@ -1,0 +1,35 @@
+{
+    "run": "base_bert_eval_fiqa",
+    "retriever": "dpr",
+    "evaluated_on": "fiqa",
+    "top_k": 10,
+    "date": "2026-12-01 21:40",
+    "results": {
+        "Train": {
+            "recall": 0.004134920634920634,
+            "precision": 0.0009818181818181811,
+            "MRR": 0.0036326839826839818
+        },
+        "Val": {
+            "recall": 0.004,
+            "precision": 0.0004,
+            "MRR": 0.003
+        },
+        "Test": {
+            "recall": 0.003707378012933568,
+            "precision": 0.0010802469135802468,
+            "MRR": 0.002014746227709191
+        }
+    },
+    "model": {
+        "init": "pretrained",
+        "load_trained_weights": false,
+        "trained_on": "fiqa",
+        "pooling_type": "cls",
+        "max_question_length": 128,
+        "max_document_length": 256,
+        "epochs": 5,
+        "lr": 2e-05,
+        "batch_size": 64
+    }
+}

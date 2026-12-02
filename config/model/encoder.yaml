@@ -1,6 +1,22 @@
-pooling_type: 'cls' # mean | cls | max
-emb_dim: 128
-hidden_dim: 32
-n_heads: 4
-n_layers: 6
-feed_forward_dim: 768
+init: 'pretrained'            # pretrained | scratch - where training starts
+load_trained_weights: true    # false - evaluate the starting weights (base BERT)
+pretrained_name: 'bert-base-uncased'
+pooling_type: 'cls' # mean | cls | max
+emb_dim: 768 # Must match bert-base
+n_heads: 12
+n_layers: 12
+feed_forward_dim: 3072
+max_token_length: 512 # BERT has 512 learned positions
+max_question_length: 128
+max_document_length: 256
+gradient_checkpointing: false # Saves GPU memory, ~30% slower
+lr: 2e-5
+epochs: 5
+mode: 'inference' # inference | train
+batch_size: 64
+device: 'cuda' #cpu | cuda
+trained_on: ${dataset.name} # squad | fiqa
+query_encoder_weights_path: 'src/retrievers/models/weights/query_encoder_${model.trained_on}.pt'
+document_encoder_weights_path: 'src/retrievers/models/weights/document_encoder_${model.trained_on}.pt'
+query_encoder_attention_map_path: 'src/retrievers/models/attention_maps/query_encoder_${model.trained_on}'
+document_encoder_attention_map_path: 'src/retrievers/models/attention_maps/document_encoder_${model.trained_on}'

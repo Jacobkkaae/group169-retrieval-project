@@ -26,6 +26,9 @@ class Corpus:
             with open(f'{base_dir}/{self.dataset_name}/relevant_ids.json', 'r') as f:
                 self.relevant_ids = json.load(f)
 
+        if self.dataset_name == 'squad':
+            self.__split_validation_into_test()
+
 
     @property
     def train(self):
@@ -52,9 +55,31 @@ class Corpus:
             all_text += test_text
             all_ids  += test_ids
 
-        return Dataset.from_dict({'text': all_text,
-                                  'document_id': all_ids})
+        unique_text = []
+        unique_ids = []
+        seen_ids = set()
 
+        for texts, ids in zip(all_text, all_ids):
+            for text, _id in zip(texts, ids):
+                if _id not in seen_ids:
+                    seen_ids.add(_id)
+                    unique_text.append([text])
+                    unique_ids.append([_id])
+
+        return Dataset.from_dict({'text': unique_text,
+                                  'document_id': unique_ids})
+
+
+    def __split_validation_into_test(self):
+        validation = self.ds['validation']
+        titles = validation['title']
+
+        split_index = len(validation) // 2
+        while titles[split_index] == titles[split_index - 1]:
+            split_index += 1
+
+        self.ds['test'] = validation.select(range(split_index, len(validation)))
+        self.ds['validation'] = validation.select(range(split_index))
 
     def __load_data(self, base_dir) -> dict[Dataset]:
         assert self.dataset_name in ['squad', 'fiqa'], f'Dataset {self.dataset_name} not supported. Options are ["squad", "fiqa"]'
@@ -74,23 +99,30 @@ class Corpus:
         
         for key in self.ds:
             self.ds[key] = self.ds[key].rename_column(column_mapping[self.dataset_name], 'text')
+
+            if self.dataset_name == 'squad':
+                self.ds[key] = self.ds[key].map(lambda example: {'text': [example['text']]})
         return self.ds
 
     def __assign_ids(self):
         q_id_counter = 0
         doc_id_counter = 0
         relevant_document_ids = {}
+        document_text_to_id = {}
 
         for key in self.ds:
             query_ids = []
             document_ids = []
+            all_documents = self.ds[key]['text']
             for i in range(len(self.ds[key])):
                 query_ids.append(f'q{q_id_counter}')
-                documents = self.ds[key]['text'][i]
+                documents = all_documents[i]
                 relevant_ids = []
                 for doc in documents:
-                    relevant_ids.append(f'doc{doc_id_counter}')
-                    doc_id_counter += 1
+                    if doc not in document_text_to_id:
+                        document_text_to_id[doc] = f'doc{doc_id_counter}'
+                        doc_id_counter += 1
+                    relevant_ids.append(document_text_to_id[doc])
                 
                 document_ids.append(relevant_ids)
                 
