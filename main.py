@@ -66,7 +66,6 @@ def main(cfg):
     corpus = Corpus(dataset_name=cfg.dataset.name, base_dir=f'{cfg.base_path}/retrieval_data')
 
     print("Cuda installed ?",torch.cuda.is_available())
-    print("GPU name:",torch.cuda.get_device_name(0))
 
     train_queries = []
     val_queries = []

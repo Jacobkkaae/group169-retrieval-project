@@ -53,16 +53,15 @@ class Trainer:
             for iteration, example in enumerate(self.training_dataloader):
             #for iteration in range (400):
                 
-                with torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
-                    question_input_ids = example['questions']['input_ids'].to(self.device, non_blocking=True)
-                    question_attention_mask = example['questions']['attention_mask'].to(self.device, non_blocking=True)
-                    text_input_ids = example['texts']['input_ids'].to(self.device, non_blocking=True)
-                    text_attention_mask = example['texts']['attention_mask'].to(self.device, non_blocking=True)
+                question_input_ids = example['questions']['input_ids'].to(self.device, non_blocking=True)
+                question_attention_mask = example['questions']['attention_mask'].to(self.device, non_blocking=True)
+                text_input_ids = example['texts']['input_ids'].to(self.device, non_blocking=True)
+                text_attention_mask = example['texts']['attention_mask'].to(self.device, non_blocking=True)
 
-                    query_ids = example['query_ids']
-                    doc_ids = example['doc_ids']
+                query_ids = example['query_ids']
+                doc_ids = example['doc_ids']
 
-                with torch.amp.autocast(device_type="cuda", dtype=torch.bfloat16):
+                with torch.amp.autocast(device_type=self.cfg.model.device, dtype=torch.bfloat16):
                     question_dot_products = self.retriever.run_inference(question_input_ids, question_attention_mask,
                                                                          text_input_ids, text_attention_mask)
 
@@ -112,7 +111,7 @@ class Trainer:
                     text_input_ids = example['texts']['input_ids'].to(self.device, non_blocking=True)
                     text_attention_mask = example['texts']['attention_mask'].to(self.device, non_blocking=True)
 
-                    with torch.amp.autocast(device_type='cuda', dtype=torch.bfloat16):
+                    with torch.amp.autocast(device_type=self.cfg.model.device, dtype=torch.bfloat16):
                         question_dot_products = self.retriever.run_inference(question_input_ids, question_attention_mask,
                                                                                 text_input_ids, text_attention_mask)
                     question_dot_products = question_dot_products.float()
